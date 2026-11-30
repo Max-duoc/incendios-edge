@@ -12,6 +12,10 @@ spring:
     gateway:
       server:
         webflux:
+          # Swarm balancea por conexion: sin pool, cada peticion abre una nueva y se reparte entre replicas.
+          httpclient:
+            pool:
+              type: DISABLED
           discovery:
             locator:
               enabled: false
