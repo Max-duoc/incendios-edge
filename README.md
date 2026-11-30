@@ -64,7 +64,7 @@ Requiere los secretos `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` y `AWS_SESSIO
 - El gateway abre una conexion nueva por peticion (`httpclient.pool.type: DISABLED`). Swarm balancea por conexion: con el pool activo, las peticiones seguidas reutilizaban la misma conexion y llegaban siempre a la misma replica. A cambio, cada peticion tarda un poco mas.
 - Eureka con un solo nodo y sin autenticacion; la autoproteccion (self-preservation) esta desactivada para expirar instancias caidas rapido en la demo.
 - El gateway valida el JWT pero no aplica autorizacion por rol; eso queda en cada microservicio.
-- Las pruebas verifican el filtrado; el enrutamiento real hacia los microservicios no se probo aqui.
+- Los tests automaticos solo verifican el filtrado. El enrutamiento se probo aparte, en local y en AWS, con `scripts/e2e.sh` de `incendios-infra`.
 
 ## Uso de IA
 
