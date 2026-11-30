@@ -1,0 +1,25 @@
+server:
+  port: ${SERVER_PORT:8761}
+  shutdown: graceful
+spring:
+  application:
+    name: eureka-server
+eureka:
+  instance:
+    hostname: ${PUBLIC_HOST:localhost}
+  client:
+    register-with-eureka: false
+    fetch-registry: false
+  server:
+    # Sin self-preservation: las instancias caidas se expiran de verdad (demo con escalado)
+    enable-self-preservation: false
+    eviction-interval-timer-in-ms: 5000
+    response-cache-update-interval-ms: 3000
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      show-details: never

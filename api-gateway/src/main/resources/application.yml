@@ -1,0 +1,60 @@
+server:
+  port: ${SERVER_PORT:8080}
+  shutdown: graceful
+spring:
+  application:
+    name: api-gateway
+  cloud:
+    discovery:
+      client:
+        health-indicator:
+          enabled: false
+    gateway:
+      server:
+        webflux:
+          discovery:
+            locator:
+              enabled: false
+          default-filters:
+            - name: Retry
+              args:
+                retries: 2
+                methods: GET
+                statuses: BAD_GATEWAY, SERVICE_UNAVAILABLE
+          routes:
+            - id: ms-usuarios-auth
+              uri: lb://ms-usuarios
+              predicates:
+                - Path=/api/auth/**
+            - id: ms-usuarios-usuarios
+              uri: lb://ms-usuarios
+              predicates:
+                - Path=/api/usuarios/**
+            - id: ms-usuarios-brigadas
+              uri: lb://ms-usuarios
+              predicates:
+                - Path=/api/brigadas/**
+            - id: ms-reportes
+              uri: lb://ms-reportes
+              predicates:
+                - Path=/api/reportes/**
+            - id: ms-monitoreo
+              uri: lb://ms-monitoreo
+              predicates:
+                - Path=/api/focos/**
+eureka:
+  client:
+    enabled: ${EUREKA_ENABLED:true}
+    register-with-eureka: false
+    fetch-registry: true
+    registry-fetch-interval-seconds: 5
+    service-url:
+      defaultZone: ${EUREKA_URL:http://localhost:8761/eureka/}
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      show-details: never

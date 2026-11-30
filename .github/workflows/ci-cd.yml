@@ -1,0 +1,64 @@
+name: CI/CD Gateway y Eureka
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-cd-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  AWS_REGION: us-east-1
+
+jobs:
+  build-test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        app: [eureka-server, api-gateway]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+      - name: Compilar y ejecutar tests
+        working-directory: ${{ matrix.app }}
+        run: mvn -B verify
+
+  desplegar:
+    needs: build-test
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-session-token: ${{ secrets.AWS_SESSION_TOKEN }}
+          aws-region: ${{ env.AWS_REGION }}
+      - id: ecr
+        uses: aws-actions/amazon-ecr-login@v2
+      - name: Construir y publicar imagenes
+        env:
+          REGISTRY: ${{ steps.ecr.outputs.registry }}
+        run: |
+          for app in eureka-server api-gateway; do
+            image="$REGISTRY/incendios/$app"
+            docker build -t "$image:$GITHUB_SHA" -t "$image:latest" "$app"
+            docker push "$image:$GITHUB_SHA"
+            docker push "$image:latest"
+          done
+      - name: Desplegar en el EC2 de Gateway y Eureka
+        env:
+          REGISTRY: ${{ steps.ecr.outputs.registry }}
+        run: ./scripts/deploy.sh
